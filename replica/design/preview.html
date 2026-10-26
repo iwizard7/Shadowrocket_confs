@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Primitives — Permute clone design system</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); font-size: var(--text-base); line-height: var(--leading-base); font-weight: var(--weight-base); padding: 32px; }
+  h2 { font-family: var(--font-sans); font-size: var(--text-xs); line-height: var(--leading-xs); font-weight: var(--weight-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--color-text-muted); margin: 32px 0 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .panel { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 16px; }
+
+  /* Button */
+  .btn { font: 600 var(--text-sm)/var(--leading-sm) var(--font-sans); border-radius: var(--radius-md); padding: 0 14px; height: 32px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; cursor: pointer; transition: background var(--motion-fast) var(--motion-ease); }
+  .btn-primary { background: var(--color-accent); color: var(--color-on-accent); }
+  .btn-secondary { background: var(--color-surface-header); color: var(--color-text); border-color: var(--color-border); }
+  .btn-ghost { background: transparent; color: var(--color-text-muted); }
+  .btn-danger { background: transparent; color: var(--color-danger); border-color: var(--color-danger); }
+  .btn:hover { filter: brightness(1.15); }
+  .btn:active { transform: translateY(1px); }
+  .btn[disabled] { opacity: .4; pointer-events: none; }
+  .btn.loading { color: transparent; position: relative; }
+  .btn.loading::after { content: "Converting…"; color: var(--color-on-accent); position: absolute; inset: 0; display: grid; place-items: center; font-weight: 400; }
+
+  /* File card */
+  .card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); box-shadow: var(--shadow-card); overflow: hidden; }
+  .card .head { background: var(--color-surface-header); padding: 5px 8px; display: flex; justify-content: space-between; align-items: baseline; }
+  .card .name { font-size: var(--text-xs); font-weight: 600; }
+  .card .meta { font-size: var(--text-xs); color: var(--color-text-muted); padding: 4px 8px; }
+  .card .thumb { height: 72px; background: repeating-linear-gradient(135deg, #2a2a30 0 8px, #26262b 8px 16px); position: relative; }
+  .card.waiting .thumb { opacity: .55; }
+  .card .bar { height: 4px; background: var(--color-bg); }
+  .card .bar i { display: block; height: 100%; background: var(--color-accent); width: 62%; }
+  .card .foot { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; font-size: var(--text-xs); color: var(--color-text-muted); background: var(--color-surface-header); }
+  .card.done .thumb { display: grid; place-items: center; }
+  .check { width: 34px; height: 34px; border-radius: 50%; background: #f5f5f7; color: #161618; display: grid; place-items: center; font-size: 18px; font-weight: 700; }
+  .card.error { border-color: var(--color-danger); }
+  .card.error .meta { color: var(--color-danger); }
+
+  /* Group header */
+  .ghead { background: var(--color-surface-header); border-radius: var(--radius-sm); padding: 4px 8px; display: flex; gap: 8px; align-items: center; font-size: var(--text-sm); font-weight: 600; }
+  .chip { font-weight: 400; font-size: var(--text-xs); color: var(--color-text); border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); padding: 1px 8px; background: var(--color-surface); }
+  .chip.open { border-color: var(--color-accent); }
+
+  /* Dropdown / menu */
+  .menu { background: var(--color-surface-header); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop); padding: 4px; min-width: 190px; }
+  .menu button { display: flex; width: 100%; justify-content: space-between; align-items: center; background: none; border: 0; color: var(--color-text); font: var(--text-sm)/var(--leading-sm) var(--font-sans); padding: 5px 8px; border-radius: var(--radius-sm); cursor: pointer; text-align: left; }
+  .menu button:hover, .menu button:focus-visible { background: var(--color-accent); color: var(--color-on-accent); outline: none; }
+  .menu button[aria-checked="true"]::after { content: "✓"; color: var(--color-accent); font-weight: 700; }
+  .menu button:hover[aria-checked="true"]::after, .menu button:focus-visible[aria-checked="true"]::after { color: var(--color-on-accent); }
+  .menu hr { border: 0; border-top: 1px solid var(--color-border); margin: 4px 0; }
+  .menu .destructive { color: var(--color-danger); }
+
+  /* Progress variants */
+  .prog { height: 4px; background: var(--color-bg); border-radius: var(--radius-pill); overflow: hidden; width: 160px; }
+  .prog i { display: block; height: 100%; background: var(--color-accent); }
+  .prog.paused i { opacity: .4; }
+  .prog.done i { background: var(--color-success); width: 100%; }
+
+  /* Status bar */
+  .status { background: var(--color-surface-header); border-radius: var(--radius-sm); padding: 4px 10px; font-size: var(--text-xs); color: var(--color-text-muted); display: flex; gap: 12px; align-items: center; justify-content: center; }
+
+  /* Preset row */
+  .prow { display: flex; gap: 8px; align-items: baseline; padding: 5px 8px; border-radius: var(--radius-sm); font-size: var(--text-sm); }
+  .prow:hover, .prow:focus-visible { background: var(--color-surface-header); outline: none; }
+  .prow .cat { font-size: var(--text-xs); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .05em; }
+  .prow .tick { color: var(--color-accent); font-weight: 700; }
+
+  /* Drop overlay */
+  .drop { border-radius: var(--radius-md); background: rgba(22,22,24,.72); backdrop-filter: blur(18px); border: 1px solid var(--color-border); padding: 24px; text-align: center; }
+  .drop .target { display: block; width: 100%; margin: 8px 0; padding: 12px; border-radius: var(--radius-lg); background: var(--color-surface-header); color: var(--color-text); font: 600 var(--text-base)/var(--leading-base) var(--font-sans); border: 1px solid transparent; cursor: pointer; }
+  .drop .target:hover, .drop .target:focus-visible { background: var(--color-accent); color: var(--color-on-accent); outline: none; }
+
+  /* Empty state */
+  .empty { text-align: center; color: var(--color-text-muted); padding: 32px 16px; font-size: var(--text-sm); }
+  .empty .icon { font-size: 28px; display: block; margin-bottom: 8px; opacity: .7; }
+
+  /* Type scale */
+  .t-xs { font: var(--weight-xs)/var(--leading-xs) var(--text-xs) var(--font-sans); }
+  .t-sm { font: var(--weight-sm)/var(--leading-sm) var(--text-sm) var(--font-sans); }
+  .t-base { font: var(--weight-base)/var(--leading-base) var(--text-base) var(--font-sans); }
+  .t-lg { font: var(--weight-lg)/var(--leading-lg) var(--text-lg) var(--font-sans); }
+  .t-xl { font: var(--weight-xl)/var(--leading-xl) var(--text-xl) var(--font-sans); }
+  .t-display { font: var(--weight-display)/var(--leading-display) var(--text-display) var(--font-sans); }
+  .muted { color: var(--color-text-muted); }
+
+  /* Swatches */
+  .sw { width: 110px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); overflow: hidden; font-size: var(--text-xs); }
+  .sw .c { height: 44px; }
+  .sw .l { padding: 4px 6px; background: var(--color-surface); color: var(--color-text-muted); }
+</style>
+</head>
+<body>
+  <h2>Color roles</h2>
+  <div class="row">
+    <div class="sw"><div class="c" style="background:var(--color-bg)"></div><div class="l">bg</div></div>
+    <div class="sw"><div class="c" style="background:var(--color-surface)"></div><div class="l">surface</div></div>
+    <div class="sw"><div class="c" style="background:var(--color-surface-header)"></div><div class="l">surface-header</div></div>
+    <div class="sw"><div class="c" style="background:var(--color-border)"></div><div class="l">border</div></div>
+    <div class="sw"><div class="c" style="background:var(--color-border-input)"></div><div class="l">border-input</div></div>
+    <div class="sw"><div class="c" style="background:var(--color-text)"></div><div class="l">text</div></div>
+    <div class="sw"><div class="c" style="background:var(--color-text-muted)"></div><div class="l">text-muted</div></div>
+    <div class="sw"><div class="c" style="background:var(--color-accent)"></div><div class="l">accent</div></div>
+    <div class="sw"><div class="c" style="background:var(--color-danger)"></div><div class="l">danger</div></div>
+    <div class="sw"><div class="c" style="background:var(--color-success)"></div><div class="l">success</div></div>
+    <div class="sw"><div class="c" style="background:var(--color-warning)"></div><div class="l">warning</div></div>
+  </div>
+
+  <h2>Type scale</h2>
+  <div class="t-display">Drop media to convert</div>
+  <div class="t-xl">Conversion queue</div>
+  <div class="t-lg">Group settings</div>
+  <div class="t-base">Choose the output format for this group <span class="muted">· 4 files</span></div>
+  <div class="t-sm">1280×720 · H264 · 7001 kbps</div>
+  <div class="t-xs muted">Last converted 2 minutes ago</div>
+
+  <h2>Button</h2>
+  <div class="row">
+    <button class="btn btn-primary">Convert</button>
+    <button class="btn btn-secondary">Pause</button>
+    <button class="btn btn-ghost">Skip</button>
+    <button class="btn btn-danger">Remove</button>
+    <button class="btn btn-primary" disabled>Convert</button>
+    <button class="btn btn-primary loading">Convert</button>
+    <button class="btn btn-secondary" style="height:28px">sm</button>
+    <button class="btn btn-secondary" style="height:40px">lg</button>
+  </div>
+
+  <h2>Group header + dropdown</h2>
+  <div class="row" style="gap:16px">
+    <div class="ghead" style="width:340px">Video <span class="muted">—</span> <span class="chip open">iPad 3 ⌄</span></div>
+    <div class="ghead" style="width:260px">Images <span class="muted">—</span> <span class="chip">PNG ⌄</span></div>
+  </div>
+
+  <h2>File cards — states</h2>
+  <div class="grid">
+    <div class="card waiting">
+      <div class="head"><span class="name">Lumberjack</span></div>
+      <div class="meta">720×1280 · H264 · 17634 kbps</div>
+      <div class="thumb"></div>
+      <div class="foot"><span>◷ Waiting</span><span>✕</span></div>
+    </div>
+    <div class="card">
+      <div class="head"><span class="name">Cat 🐱</span></div>
+      <div class="meta">1280×720 · H264 · 7001 kbps</div>
+      <div class="bar"><i></i></div>
+      <div class="thumb"></div>
+      <div class="foot"><span>⏸ 62% · about 1 min left</span><span>✕</span></div>
+    </div>
+    <div class="card done">
+      <div class="head"><span class="name">Autumn</span></div>
+      <div class="thumb"><span class="check">✓</span></div>
+      <div class="foot"><span>Done</span><span>⌕ Reveal</span></div>
+    </div>
+    <div class="card error">
+      <div class="head"><span class="name">Broken.avi</span></div>
+      <div class="meta">Unsupported codec — remove or convert first</div>
+      <div class="thumb"></div>
+      <div class="foot"><span style="color:var(--color-danger)">Error</span><span>Retry · ✕</span></div>
+    </div>
+  </div>
+
+  <h2>Progress bar</h2>
+  <div class="row">
+    <div class="prog"><i style="width:62%"></i></div>
+    <div class="prog paused"><i style="width:35%"></i></div>
+    <div class="prog done"><i></i></div>
+    <div class="prog"><i style="width:100%; background:var(--color-danger)"></i></div>
+  </div>
+
+  <h2>Popover menu</h2>
+  <div class="row" style="align-items:flex-start; gap:24px">
+    <div class="menu" role="menu">
+      <button role="menuitem">Format: MP4</button>
+      <button role="menuitemcheckbox" aria-checked="true">Stitch together</button>
+      <button role="menuitemcheckbox" aria-checked="false">Restrict size</button>
+      <hr>
+      <button role="menuitem" class="destructive">Remove all</button>
+    </div>
+    <div class="menu" role="menu" style="min-width:230px">
+      <button role="menuitemcheckbox" aria-checked="true">AAC <span class="cat">audio</span></button>
+      <button role="menuitemcheckbox" aria-checked="true">AppleTV 4K <span class="cat">video</span></button>
+      <button role="menuitemcheckbox" aria-checked="false">GIF Animation <span class="cat">video</span></button>
+      <button role="menuitem" tabindex="-1" style="opacity:.4">Custom preset…</button>
+    </div>
+  </div>
+
+  <h2>Preset rows</h2>
+  <div class="panel" style="max-width:360px; padding:6px">
+    <div class="prow" tabindex="0"><span class="tick">✓</span> AAC <span class="cat">audio</span></div>
+    <div class="prow" tabindex="0"><span class="tick">✓</span> AppleTV 4K <span class="cat">video · 3840×2048</span></div>
+    <div class="prow" tabindex="0"> GIF Animation <span class="cat">video</span></div>
+  </div>
+
+  <h2>Status bar</h2>
+  <div class="row">
+    <div class="status" style="width:340px">10 Conversions · 3 Finished <span class="prog" style="width:80px"><i style="width:40%"></i></span></div>
+  </div>
+
+  <h2>Drop overlay</h2>
+  <div class="drop" style="max-width:420px">
+    <div class="t-sm muted" style="margin-bottom:4px">Add to Group</div>
+    <button class="target">Automatic</button>
+    <button class="target">Video</button>
+    <button class="target">Images</button>
+    <button class="target">Audio</button>
+    <button class="target" style="background:transparent; border-color:var(--color-border)">+ Create New Group</button>
+  </div>
+
+  <h2>Empty state</h2>
+  <div class="panel">
+    <div class="empty"><span class="icon">⬇</span>Drop media here — video, audio or images — to start.</div>
+  </div>
+</body>
+</html>
