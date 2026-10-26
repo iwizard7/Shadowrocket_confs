@@ -45,7 +45,7 @@ struct RenderScreens {
             render("S02_group_popover.png",
                    GroupCustomizationPopover(model: s02Model, group: group)
                     .environment(\.colorScheme, .dark),
-                   size: CGSize(width: 256, height: 210), outDir: outDir)
+                   size: CGSize(width: 256, height: 300), outDir: outDir)
         }
 
         // S04 — presets
@@ -58,7 +58,7 @@ struct RenderScreens {
         if let file = s05Model.files.first {
             render("S05_file_detail.png",
                    FileDetailSheet(model: s05Model, fileID: file.id).environment(\.colorScheme, .dark),
-                   size: CGSize(width: 440, height: 220), outDir: outDir)
+                   size: CGSize(width: 440, height: 300), outDir: outDir)
         }
 
         print("rendered into \(outDir)")

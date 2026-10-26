@@ -111,6 +111,22 @@ public struct GroupCustomizationPopover: View {
 
             Divider().overlay(Tokens.Color.border)
 
+            // F03: apply a saved preset to this group.
+            let matching = model.presets.filter {
+                group.mediaType == .auto || $0.mediaType == group.mediaType
+            }
+            if !matching.isEmpty {
+                Text("Presets")
+                    .font(Tokens.Typography.xs)
+                    .foregroundStyle(Tokens.Color.textMuted)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 5)
+                ForEach(matching) { preset in
+                    presetRow(preset)
+                }
+                Divider().overlay(Tokens.Color.border)
+            }
+
             Button("Remove all files") {
                 model.files.removeAll { $0.groupID == group.id }
             }
@@ -152,6 +168,35 @@ public struct GroupCustomizationPopover: View {
         .buttonStyle(.plain)
         .accessibilityLabel(title)
         .accessibilityAddTraits(model.hasCustomization(kind, for: group.id) ? .isSelected : [])
+    }
+
+    private func presetRow(_ preset: Preset) -> some View {
+        Button {
+            model.applyPreset(preset, to: group.id)
+        } label: {
+            HStack(spacing: 6) {
+                if group.outputFormat == preset.format {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(Tokens.Color.accent)
+                } else {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 9))
+                        .foregroundStyle(Tokens.Color.textMuted)
+                }
+                Text(preset.name)
+                Spacer()
+                Text(preset.format.uppercased())
+                    .font(Tokens.Typography.xs)
+                    .foregroundStyle(Tokens.Color.textMuted)
+            }
+            .font(Tokens.Typography.sm)
+            .padding(.horizontal, 8)
+            .frame(height: 26)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Apply preset \(preset.name) to \(group.name), format \(preset.format)")
     }
 }
 
@@ -368,6 +413,31 @@ public struct FileDetailSheet: View {
                         model.setOverride(fileID: file.id, key: "format", value: f)
                     }
                 }
+                // F03: apply a saved preset to this one file.
+                let matching = model.presets.filter { $0.mediaType == file.mediaType }
+                if !matching.isEmpty {
+                    Text("Presets")
+                        .font(Tokens.Typography.xs)
+                        .foregroundStyle(Tokens.Color.textMuted)
+                    ForEach(matching) { preset in
+                        Button {
+                            model.applyPreset(preset, toFile: file.id)
+                        } label: {
+                            HStack {
+                                Text(preset.name)
+                                Spacer()
+                                Text(preset.format.uppercased())
+                                    .font(Tokens.Typography.xs)
+                                    .foregroundStyle(Tokens.Color.textMuted)
+                            }
+                            .font(Tokens.Typography.sm)
+                            .frame(height: 24)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Apply preset \(preset.name) to \(file.sourceName)")
+                    }
+                }
                 if let out = file.outputPath {
                     HStack {
                         Text(out).font(Tokens.Typography.xs)
@@ -388,7 +458,7 @@ public struct FileDetailSheet: View {
             Spacer()
         }
         .padding(Tokens.Space.s4)
-        .frame(width: 440, height: 220)
+        .frame(width: 440, height: 300, alignment: .top)
         .background(Tokens.Color.bg)
     }
 }

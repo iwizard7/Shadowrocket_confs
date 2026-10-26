@@ -148,6 +148,24 @@ public final class AppModel: ObservableObject {
         customizations.contains { $0.groupID == groupID && $0.kind == kind }
     }
 
+    // MARK: - Presets (F03)
+
+    /// Copies a preset's settings onto a group — by value, so deleting the
+    /// preset later cannot change what the group does.
+    public func applyPreset(_ preset: Preset, to groupID: UUID) {
+        guard let i = groups.firstIndex(where: { $0.id == groupID }) else { return }
+        groups[i].outputFormat = preset.format
+        if let size = preset.params["size"] {
+            applyCustomization(.restrictSize, to: groupID, params: ["size": size])
+        }
+    }
+
+    /// Applies a preset to a single file (S05): the file's override wins over
+    /// the group for this conversion only.
+    public func applyPreset(_ preset: Preset, toFile fileID: UUID) {
+        setOverride(fileID: fileID, key: "format", value: preset.format)
+    }
+
     // MARK: - Queue controls (S01)
 
     public func pauseOrResume(fileID: UUID) {
@@ -230,21 +248,30 @@ public final class AppModel: ObservableObject {
         files[i].state = .running
         files[i].progress = 0
         startedAt[fileID] = Date()
+        let mediaType = files[i].mediaType
+        let formatOverride = files[i].overrides["format"]
 
         Task {
             var total = 0.0
-            do {
-                total = try await Task.detached(priority: .userInitiated) {
-                    try FFmpeg.duration(of: URL(fileURLWithPath: source))
-                }.value
-            } catch {
-                self.fail(fileID, error)
-                return
+            if mediaType != .image {
+                // Stills report no duration; probing one would fail the whole
+                // conversion before ffmpeg runs (BUG-002). Images convert frame
+                // by frame — progress simply jumps 0 → done.
+                do {
+                    total = try await Task.detached(priority: .userInitiated) {
+                        try FFmpeg.duration(of: URL(fileURLWithPath: source))
+                    }.value
+                } catch {
+                    self.fail(fileID, error)
+                    return
+                }
             }
             self.durations[fileID] = total
 
             let taken = self.reservedOutputs.union(self.diskEntries(for: source))
-            let outPath = OutputNaming.outputPath(source: source, format: group.outputFormat, taken: taken)
+            // Per-file override wins over the group format (BUG-001).
+            let format = formatOverride ?? group.outputFormat
+            let outPath = OutputNaming.outputPath(source: source, format: format, taken: taken)
             self.reservedOutputs.insert(outPath)
 
             let session: ConversionSession
@@ -262,11 +289,12 @@ public final class AppModel: ObservableObject {
                 self.fail(fileID, error)
                 return
             }
-            if self.canceledIDs.contains(fileID) {
-                session.cancel()
-                return
-            }
             self.sessions[fileID] = session
+            if self.canceledIDs.contains(fileID) {
+                // Cancelled while probing: kill it now — finish() below still
+                // runs on exit and cleans up reservation/output (BUG-004).
+                session.cancel()
+            }
 
             Task.detached(priority: .userInitiated) {
                 session.process.waitUntilExit()
@@ -291,11 +319,16 @@ public final class AppModel: ObservableObject {
     private func finish(_ fileID: UUID, session: ConversionSession, outputPath: String) {
         sessions[fileID] = nil
         startedAt[fileID] = nil
+        // Cleanup must run even if the card was already removed from the queue:
+        // free the name reservation and never leave a cancelled output on disk.
+        let wasCanceled = canceledIDs.remove(fileID) != nil
+        if wasCanceled {
+            reservedOutputs.remove(outputPath)
+            try? FileManager.default.removeItem(atPath: outputPath)
+        }
         guard let i = files.firstIndex(where: { $0.id == fileID }) else { return }
         defer { pump() }
-        if canceledIDs.contains(fileID) {
-            canceledIDs.remove(fileID)
-            reservedOutputs.remove(outputPath)
+        if wasCanceled {
             return
         }
         if session.process.terminationStatus == 0,
