@@ -8,10 +8,10 @@ Convert images between formats (JPEG PNG WebP etc),image,must,yes,yes,ffmpeg ima
 Per-group output format shown in group header,groups,must,yes,yes,S01 `Video — MP4` chip; changeable via S02 popover
 Per-file progress with percent and ETA,queue,must,yes,yes,-progress pipe:1 parsing; bar + % + ETA on card; unit-tested
 Completed state with reveal-in-Finder,output,must,yes,yes,S06 magnifier; NSWorkspace reveal; history entry written
-Save and apply conversion presets,presets,should,yes,partial,S04 lists/adds/deletes presets; loading one onto a group not wired
+Save and apply conversion presets,presets,should,yes,yes,S04 create/delete; apply via S02 group row + S05 file row (BUG-003 fix)
 Group-level customizations (stitch restrict size),groups,should,yes,partial,S02 toggles; restrictSize feeds -vf scale; stitch stored but no concat pass
 Pause and resume a running conversion,queue,should,yes,yes,SIGSTOP/SIGCONT on the ffmpeg child; card pause button
-Per-file format override,queue,should,yes,partial,S05 stores overrides[format]; buildArgs/naming still use group format
+Per-file format override,queue,should,yes,yes,S05 stores overrides[format]; wins over group format at conversion (BUG-001 fix)
 Device-oriented presets (Apple Android TV etc),presets,should,yes,no,preset categories only; no device profiles
 Choose output destination (folder or alongside source),output,should,yes,partial,always alongside source with collision rename; no folder picker
 Remove or cancel individual files from the queue,queue,should,yes,yes,× button cancels child then removes card
