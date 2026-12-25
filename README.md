@@ -52,6 +52,7 @@
 ```
 /iOS/ios_ultra.conf     — ULTRA для iPhone/iPad
 /MacOS/macos_ultra.conf — ULTRA для macOS
+/Incy/ios_ultra.json    — ULTRA-маршрутизация для Incy на основе iOS-конфига
 ```
 
 ## Как установить
@@ -66,6 +67,7 @@
 
 | Дата | Изменения |
 |---|---|
+| 2026-12-25 | ✅ Feature: Добавлен Incy-профиль маршрутизации на основе iOS ULTRA |
 | 2026-12-25 | ✅ Fix: CDN App Store `*.mzstatic.com` направлен через DIRECT на iOS/macOS |
 | 2026-12-25 | ✅ Fix: Добавлены актуальные префиксы Yandex AS13238, отсутствовавшие в Blackmatrix Yandex; правила сверены по RIPEstat |
 | 2026-12-25 | ✅ Feature: Miro и Brave Search API из Re-filter community направляются через AUTO на iOS/macOS |
