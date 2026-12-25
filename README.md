@@ -66,6 +66,7 @@
 
 | Дата | Изменения |
 |---|---|
+| 2026-12-25 | ✅ Fix: CDN App Store `*.mzstatic.com` направлен через DIRECT на iOS/macOS |
 | 2026-12-25 | ✅ Fix: Добавлены актуальные префиксы Yandex AS13238, отсутствовавшие в Blackmatrix Yandex; правила сверены по RIPEstat |
 | 2026-12-25 | ✅ Feature: Miro и Brave Search API из Re-filter community направляются через AUTO на iOS/macOS |
 | 2026-10-22 | ✅ Fix: VK messenger → явный DIRECT для новых доменов `vk.ru`, `vkuserphoto.ru`, `vk-analytics.ru` (вне VK.list; через прокси — таймауты 5-7с на аватарках, вечная загрузка сообщений) |
