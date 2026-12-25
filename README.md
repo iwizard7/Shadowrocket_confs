@@ -66,6 +66,8 @@
 
 | Дата | Изменения |
 |---|---|
+| 2026-12-25 | ✅ Fix: Добавлены актуальные префиксы Yandex AS13238, отсутствовавшие в Blackmatrix Yandex; правила сверены по RIPEstat |
+| 2026-12-25 | ✅ Feature: Miro и Brave Search API из Re-filter community направляются через AUTO на iOS/macOS |
 | 2026-10-22 | ✅ Fix: VK messenger → явный DIRECT для новых доменов `vk.ru`, `vkuserphoto.ru`, `vk-analytics.ru` (вне VK.list; через прокси — таймауты 5-7с на аватарках, вечная загрузка сообщений) |
 | 2026-10-22 | ✅ Fix: OpenCode (`*.opencode.ai`) → DIRECT — через прокси exit рвалось TLS-соединение (196 ошибок в логе opencode: socket closed / bad certificate), харнесс не работал при включённом VPN |
 | 2026-10-22 | ✅ Fix: DeepSeek (`*.deepseek.com`) → DIRECT — через прокси CloudFront блокировал exit-IP (403), харнесс не работал при включённом VPN |
